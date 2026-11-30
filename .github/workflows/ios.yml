@@ -1,0 +1,83 @@
+# Baut die iOS-App auf einem kostenlosen macOS-Runner von GitHub.
+# Ergebnis: unsignierte DartScorer.ipa als Download (Actions → Lauf → Artifacts).
+# Signieren & Installieren unter Windows: Sideloadly oder AltStore (siehe DartScorer/Docs/CLOUD-BUILD.md).
+
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+    paths: ['DartScorer/**', '.github/workflows/ios.yml']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash   # aktiviert pipefail – sonst würden xcodebuild-Fehler hinter `| tee` verschluckt
+        working-directory: DartScorer
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode-Version
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Kern-Tests (Swift Package)
+        run: swift test --package-path Core
+
+      - name: Xcode-Projekt erzeugen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: App-Tests im Simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))][0].udid')
+          echo "Simulator: $UDID"
+          xcodebuild test \
+            -project DartScorer.xcodeproj -scheme DartScorer \
+            -destination "id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee test.log | xcbeautify --renderer github-actions || { tail -200 test.log; exit 1; }
+
+      - name: App für iPhone bauen (unsigniert, mit Testmodus)
+        run: |
+          xcodebuild build \
+            -project DartScorer.xcodeproj -scheme DartScorer-Internal \
+            -configuration Internal \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build.log | xcbeautify --renderer github-actions || { tail -200 build.log; exit 1; }
+
+      - name: IPA verpacken
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name 'DartScorer.app' -type d | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry DartScorer.ipa Payload
+          ls -lh DartScorer.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DartScorer-ipa
+          path: DartScorer/DartScorer.ipa
+          retention-days: 14
+
+      - name: Protokolle bei Fehler sichern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            DartScorer/*.log
+          if-no-files-found: ignore

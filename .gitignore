@@ -1,0 +1,19 @@
+# Build-Ergebnisse
+.build/
+build/
+DerivedData/
+*.xcodeproj/
+*.ipa
+Payload/
+*.log
+
+# Python / Training
+__pycache__/
+*.pyc
+runs/
+data/
+preview/
+
+# Lokale Einstellungen
+.claude/settings.local.json
+.DS_Store
