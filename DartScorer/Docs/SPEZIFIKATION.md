@@ -213,7 +213,7 @@ Einbindung:
 | # | Schritt | Lieferumfang im Code | Ausführbares Zwischenergebnis | Status |
 |---|---|---|---|---|
 | 1 | Architektur & Machbarkeit | diese Spezifikation, Paketstruktur | – | ✅ geschrieben |
-| 2 | Native Grundanwendung | App/, UserInterface/, project.yml | App im Simulator | ⚠️ geschrieben, nicht gebaut |
+| 2 | Native Grundanwendung | App/, UserInterface/, project.yml | App im Simulator | ✅ gebaut per GitHub Actions (macOS), 3/3 App-Tests im Simulator bestanden; auf echtem iPhone noch nicht geprüft |
 | 3 | Spiel-Engine | Core/GameEngine + Tests | `swift test` im Ordner Core | ✅ kompiliert, 37/37 Kern-Tests bestanden (Windows, Swift 6.4.3) |
 | 4 | Kamera & Kalibrierung | Camera/, Core/Calibration + Tests | Kalibrier-Overlay auf Gerät (benötigt Modell) | ⚠️ Code fertig, Modell fehlt |
 | 5 | KI-Modell & Inferenz | ML/, AIModels/ | `evaluate.py`-Report, `.mlpackage` | ❌ Training benötigt Daten + GPU |
@@ -221,7 +221,7 @@ Einbindung:
 | 7 | Punktebuchung | BookingGate, ReviewQueue, GameSession | Spiel mit Auto-Buchung | ⚠️ Code fertig |
 | 8 | Korrektur & Statistik | ReviewQueueView, Statistics | – | ⚠️ Code fertig |
 | 9 | Performance-/Praxistests | Testmodus, Abnahmekriterien 5.4 | Messprotokoll | ❌ erfordert Gerät + Modelle |
-| 10 | Xcode-Projekt | project.yml (XcodeGen) | `xcodegen generate` | ⚠️ nicht generiert (kein macOS) |
+| 10 | Xcode-Projekt | project.yml (XcodeGen) | `xcodegen generate` | ✅ wird im Cloud-Build generiert; unsignierte IPA als Artefakt (siehe CLOUD-BUILD.md) |
 
 Die App ist ohne Modelle bereits als **manueller Dart-Scorer** voll nutzbar (Eingabefeld, Scheibe
 antippen, X01/Cricket, Legs/Sets, Undo, Statistik, Persistenz). Die Kamera-Erkennung aktiviert sich
