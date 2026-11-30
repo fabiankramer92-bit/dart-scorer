@@ -17,7 +17,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel-Runner: die arm64-Runner (macos-15) waren wiederholt ausgelastet ("job was not acquired").
+    runs-on: macos-15-intel
     timeout-minutes: 45
     defaults:
       run:
